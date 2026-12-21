@@ -1,0 +1,31 @@
+﻿name: Sync Steam Monitor Signatures
+
+on:
+  schedule:
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-steam-monitor
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror pattern, ipc, and protobuf from upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --bare https://github.com/madoiscool/steam-monitor.git upstream.git
+          cd upstream.git
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            refs/heads/pattern:refs/heads/pattern \
+            refs/heads/ipc:refs/heads/ipc \
+            refs/heads/protobuf:refs/heads/protobuf \
+            --force
+          echo "Synced pattern, ipc, protobuf successfully at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
